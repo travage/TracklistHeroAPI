@@ -1,4 +1,8 @@
 # TracklistHeroAPI
-[1001Tracklists](https://www.1001tracklists.com/) is a popular website in the electronic music community that contains thousands of tracklists (i.e. what songs are played and in what order) for DJ sets and mixes, all available for free. This comes in handy for someone that hears a song in a DJ's set that they really take a liking to, but they don't know the name of the song, who created it, etc. In that case, a user can go to 1001Tracklists, search for the DJ set, and locate what the song is at the time it was playing. Often, the tracklists are directly linked to the YouTube video of the DJ set so the songs will have corresponding time stamps. Where this differs from a platform like Shazam is that 1001Tracklists will include remixes, unreleased songs, edits, and other music that is unlikely to be on Shazam.
+The API that powers the Tracklist Hero web extension.
 
-The **TracklistHero API** will be used in a browser extension that allows users to search for tracklists directly in the extension, which will then call the **TracklistHero API** to scrape the tracklist and display it in the extension. This improves user accesibility by allowing them to remain in the tab they are working in and not having to manually navigate to the site.
+Retrieve tracklists, coutrsey of [1001Tracklists](https://www.1001tracklists.com/), from your favorite DJ sets quickly and simply, without the need to oepn a new tab.
+
+[1001Tracklists](https://www.1001tracklists.com/) is a community-based site that contains thousands of tracklists for DJ sets and mixes, from the biggest stars in dance music to up-and-comers in underground. These tracklists allow users to see what songs were played and when, which is invaluable when a DJ plays a tune that is so good, but you don't know what it is.
+
+
