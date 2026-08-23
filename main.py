@@ -1,22 +1,48 @@
-from flask import Flask, request, jsonify
-from bs4 import BeautifulSoup
-from latest_user_agents import get_random_user_agent
-import requests
+import logging
 import os
+
+import requests
+from bs4 import BeautifulSoup
+from flask import Flask, jsonify, request
+from latest_user_agents import get_random_user_agent
+
+
+# Configure logging
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO"),
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
 
 
 def create_app():
     app = Flask(__name__)
+    app.logger.setLevel(os.getenv("LOG_LEVEL", "INFO"))
 
     # Grab most up to date user agent to avoide bot detection
     user_agent = get_random_user_agent()
     headers = {"User-Agent": user_agent}
+
+    # Log each request and response for debugging purposes
+    @app.before_request
+    def log_request():
+        app.logger.info("request started method=%s path=%s", request.method, request.path)
+
+    @app.after_request
+    def log_response(response):
+        app.logger.info(
+            "request completed method=%s path=%s status=%s",
+            request.method,
+            request.path,
+            response.status_code,
+        )
+        return response
 
     @app.post("/search")    # Testing address is http://127.0.0.1:5000/search
     def search():
         try:
             # Extracts search terms from form data
             search_terms = request.form.get('search_terms')
+            app.logger.info("search submitted")
             # Main 1001Tracklist URL for conducting searches
             url = 'https://www.1001tracklists.com/search/result.php'
             payload = {
@@ -27,8 +53,10 @@ def create_app():
             try:
                 html_response = requests.post(url, data=payload, headers=headers, timeout=10).text
             except requests.Timeout:
+                app.logger.warning("search request timed out")
                 return jsonify({"error": "The search service timed out. Please try again."}), 504
             except requests.RequestException as e:
+                app.logger.exception("search request failed")
                 return jsonify({"error": str(e)}), 500
 
             beautiful_soup = BeautifulSoup(html_response, 'lxml')
@@ -46,22 +74,28 @@ def create_app():
                 result_num += 1
 
             if not search_results:
+                app.logger.info("search returned no results")
                 return jsonify({"message": "No results found."}), 404
             else:
+                app.logger.info("search returned %s results", len(search_results))
                 return jsonify(search_results)
 
         except Exception as e:
+            app.logger.exception("search handler failed")
             return jsonify({"error": str(e)}), 500
         
     @app.post("/tracklist")    # Testing address is http://127.0.0.1:5000/tracklist
     def get_tracklist():
         try:
             tracklist_url = request.form.get('url')
+            app.logger.info("tracklist requested url=%s", tracklist_url)
             try:
                 tracklist_html = requests.get(tracklist_url, headers=headers, timeout=10).text
             except requests.Timeout:
+                app.logger.warning("tracklist request timed out")
                 return jsonify({"error": "The tracklist service timed out. Please try again."}), 504
             except requests.RequestException as e:
+                app.logger.exception("tracklist request failed")
                 return jsonify({"error": str(e)}), 500
 
             soup = BeautifulSoup(tracklist_html, 'lxml')
@@ -100,9 +134,11 @@ def create_app():
                 tracklist[counter] = [track_position, timestamp, track, edit_data]
                 counter += 1
 
+            app.logger.info("tracklist returned %s tracks", len(tracklist))
             return jsonify(tracklist)
             
         except Exception as e:
+            app.logger.exception("tracklist handler failed")
             return jsonify({"error": str(e)}), 500
         
     return app
@@ -110,4 +146,5 @@ def create_app():
 
 
 if __name__ == "__main__":
+    # TODO: Turn off debug mode in production
     create_app().run(debug=True)
