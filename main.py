@@ -24,7 +24,13 @@ def create_app():
                 'search_selection': '9'
             }
 
-            html_response = requests.post(url, data=payload, headers=headers).text
+            try:
+                html_response = requests.post(url, data=payload, headers=headers, timeout=10).text
+            except requests.Timeout:
+                return jsonify({"error": "The search service timed out. Please try again."}), 504
+            except requests.RequestException as e:
+                return jsonify({"error": str(e)}), 500
+
             beautiful_soup = BeautifulSoup(html_response, 'lxml')
 
             search_results = {}
@@ -51,7 +57,13 @@ def create_app():
     def get_tracklist():
         try:
             tracklist_url = request.form.get('url')
-            tracklist_html = requests.get(tracklist_url, headers=headers).text
+            try:
+                tracklist_html = requests.get(tracklist_url, headers=headers, timeout=10).text
+            except requests.Timeout:
+                return jsonify({"error": "The tracklist service timed out. Please try again."}), 504
+            except requests.RequestException as e:
+                return jsonify({"error": str(e)}), 500
+
             soup = BeautifulSoup(tracklist_html, 'lxml')
 
              # Grab each row of the tracklist
