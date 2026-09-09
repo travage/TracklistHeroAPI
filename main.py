@@ -17,6 +17,16 @@ logging.basicConfig(
 def create_app():
     app = Flask(__name__)
     app.logger.setLevel(os.getenv("LOG_LEVEL", "INFO"))
+    api_key = os.getenv("API_KEY")
+
+    @app.before_request
+    def require_api_key():
+        if not api_key:
+            return None
+
+        provided_key = request.headers.get("X-API-Key")
+        if provided_key != api_key:
+            return jsonify({"error": "Unauthorized"}), 401
 
     # Grab most up to date user agent to avoide bot detection
     user_agent = get_random_user_agent()
